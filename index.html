@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101114">
-<title>WhoUnfollowed</title>
+<title>ENOFALLOWERS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ENOFALLOWERS">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{color-scheme:dark;--bg:#101114;--panel:#1a1c22;--panel2:#22252d;--muted:#9ba2b1;--text:#f5f6fa;--line:#30343e;--blue:#6d8cff;--red:#ff697d;--green:#51d6a0}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#28304a 0%,transparent 48%),var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
@@ -22,7 +27,7 @@ footer{text-align:center;color:#777f90;font-size:11px;line-height:1.6;padding:16
 </head>
 <body>
 <main>
- <header class="brand"><div class="logo">W</div><div><h1>WhoUnfollowed</h1><p>Takipçi değişikliklerini karşılaştır</p></div></header>
+ <header class="brand"><div class="logo">E</div><div><h1>ENOFALLOWERS</h1><p>Takipçi değişikliklerini karşılaştır</p></div></header>
 
  <section class="card">
   <h2>Instagram profili</h2>
@@ -131,6 +136,39 @@ function render(){
 }
 $("lostTab").addEventListener("click",()=>{active="lost";render()});
 $("newTab").addEventListener("click",()=>{active="new";render()});
+
+// iOS native document picker bridge: keep JSON files on-device.
+$("files").addEventListener("click", e => {
+  e.preventDefault();
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pickJSON) {
+    window.webkit.messageHandlers.pickJSON.postMessage({});
+  }
+});
+window.receiveNativeFilesFromBase64 = function(payload) {
+  try {
+    const bytes = Uint8Array.from(atob(payload), c => c.charCodeAt(0));
+    const files = JSON.parse(new TextDecoder().decode(bytes));
+    selectedFiles = files.map(item => ({
+      name: item.name,
+      text: async () => {
+        const raw = Uint8Array.from(atob(item.base64), c => c.charCodeAt(0));
+        return new TextDecoder().decode(raw);
+      }
+    }));
+    $("fileNames").textContent = selectedFiles.length
+      ? selectedFiles.map(f => f.name).join(", ")
+      : "Henüz dosya seçilmedi.";
+    $("importBtn").disabled = selectedFiles.length === 0;
+  } catch (err) {
+    $("status").textContent = "Dosyalar okunamadı: " + err.message;
+  }
+};
+
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
