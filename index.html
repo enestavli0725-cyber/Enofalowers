@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<title>WhoUnfollowed</title>
+<style>
+:root{color-scheme:dark;--bg:#101114;--panel:#1a1c22;--panel2:#22252d;--muted:#9ba2b1;--text:#f5f6fa;--line:#30343e;--blue:#6d8cff;--red:#ff697d;--green:#51d6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#28304a 0%,transparent 48%),var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(720px,100%);margin:auto;padding:28px 18px 50px}.brand{display:flex;align-items:center;gap:12px;margin:8px 0 26px}.logo{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#7d8fff,#a66bff);display:grid;place-items:center;font-size:24px;font-weight:800}.brand h1{font-size:23px;margin:0}.brand p{color:var(--muted);font-size:13px;margin:4px 0 0}
+.card{background:rgba(26,28,34,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0002}
+h2{font-size:17px;margin:0 0 14px}.fieldlabel{font-size:13px;color:var(--muted);display:block;margin:0 0 8px}input[type=text]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#111319;color:var(--text);font-size:16px;outline:none}input:focus{border-color:var(--blue)}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:9px 0 0}.upload{display:block;border:1.5px dashed #59627c;border-radius:15px;padding:20px;text-align:center;background:#171a22;cursor:pointer}.upload strong{display:block;margin:8px 0 4px}.upload span{font-size:12px;color:var(--muted)}input[type=file]{display:none}
+button{border:0;border-radius:13px;padding:14px 16px;font-size:15px;font-weight:700;cursor:pointer;background:var(--blue);color:white;width:100%;margin-top:12px}button.secondary{background:var(--panel2);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{padding:16px;border-radius:15px;background:var(--panel2)}.stat .num{font-size:32px;font-weight:800;margin:8px 0 2px}.stat small{color:var(--muted)}.red{color:var(--red)}.green{color:var(--green)}
+.notice{font-size:12px;color:var(--muted);line-height:1.55}.status{padding:12px;border-radius:12px;background:#171a22;color:#cbd2e2;font-size:13px;line-height:1.5;margin-top:12px}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{width:auto;flex:1;margin:0;padding:11px;background:var(--panel2);color:var(--muted)}.tabs button.active{background:#35436f;color:#fff}
+.list{max-height:310px;overflow:auto}.person{padding:11px 3px;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}.empty{padding:20px 4px;color:var(--muted);font-size:13px;text-align:center}
+footer{text-align:center;color:#777f90;font-size:11px;line-height:1.6;padding:16px}
+@media(min-width:600px){main{padding-top:42px}.card{padding:22px}}
+</style>
+</head>
+<body>
+<main>
+ <header class="brand"><div class="logo">W</div><div><h1>WhoUnfollowed</h1><p>Takipçi değişikliklerini karşılaştır</p></div></header>
+
+ <section class="card">
+  <h2>Instagram profili</h2>
+  <label class="fieldlabel" for="profile">Kullanıcı adı veya profil bağlantısı</label>
+  <input id="profile" type="text" placeholder="@kullaniciadi veya instagram.com/kullaniciadi" autocomplete="off" autocapitalize="none">
+  <p class="hint">Bu alan, içe aktardığın listelerin hangi profile ait olduğunu ayırt etmek için kullanılır. Kullanıcı adından Instagram takipçi verisi çekmez.</p>
+ </section>
+
+ <section class="card">
+  <h2>Takipçi listesini içe aktar</h2>
+  <label class="upload" for="files"><div style="font-size:26px">↥</div><strong>Instagram JSON dosyasını seç</strong><span>followers_1.json ve varsa followers_2.json gibi dosyaları birlikte seçebilirsin.</span></label>
+  <input id="files" type="file" accept=".json,application/json" multiple>
+  <div id="fileNames" class="hint">Henüz dosya seçilmedi.</div>
+  <button id="importBtn" disabled>Listeyi karşılaştır ve kaydet</button>
+  <div id="status" class="status" role="status">İlk yüklediğin liste başlangıç listen olacak. Daha sonraki dışa aktarımlarda değişiklikler gösterilir.</div>
+ </section>
+
+ <section class="card">
+  <div class="stats">
+   <div class="stat"><div>↓ <span class="red">Takipten çıkan</span></div><div id="lostCount" class="num">—</div><small>Önceki listede olup yenide olmayan</small></div>
+   <div class="stat"><div>↑ <span class="green">Yeni takipçi</span></div><div id="newCount" class="num">—</div><small>Yeni listede olup öncekinde olmayan</small></div>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>Değişiklikler</h2>
+  <div class="tabs"><button id="lostTab" class="active" type="button">Takipten çıkanlar</button><button id="newTab" type="button">Yeni takipçiler</button></div>
+  <div id="results" class="list"><div class="empty">Karşılaştırma sonucu burada görünecek.</div></div>
+ </section>
+
+ <section class="card">
+  <h2>Nasıl kullanılır?</h2>
+  <ol class="notice" style="padding-left:19px">
+   <li>Instagram'da Hesaplar Merkezi → Bilgilerin ve izinlerin → Bilgilerini indir bölümünden takipçi ve takip edilen bilgilerini JSON biçiminde iste.</li>
+   <li>İndirdiğin arşivden followers_1.json dosyasını (varsa diğer followers dosyalarıyla birlikte) seç.</li>
+   <li>İlk içe aktarma başlangıç kaydıdır. Bir süre sonra yeni bir veri dışa aktarımı alıp aynı profil adıyla tekrar yükle.</li>
+   <li>Uygulama iki liste arasındaki farkı cihazındaki tarayıcıda hesaplar.</li>
+  </ol>
+ </section>
+ <footer>Gizlilik: Dosyalar bir sunucuya gönderilmez; karşılaştırma bu tarayıcıda yapılır. Tarayıcı verilerini silersen kayıtlı karşılaştırma geçmişi de silinebilir.<br>Bu araç Instagram tarafından sunulmaz veya onaylanmaz. Canlı/anlık takip yapamaz; sonuçlar içe aktardığın verinin tarihine bağlıdır.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let selectedFiles = [];
+let lost = [], added = [], active = "lost";
+const normalizeProfile = value => {
+  let v = value.trim();
+  if (!v) return "varsayilan";
+  try { if (v.includes("instagram.com")) v = new URL(v.startsWith("http")?v:"https://"+v).pathname.split("/").filter(Boolean)[0] || v; } catch(e) {}
+  return v.replace(/^@/,"").toLowerCase();
+};
+function extractNames(value, set) {
+  if (Array.isArray(value)) { value.forEach(v=>extractNames(v,set)); return; }
+  if (value && typeof value === "object") {
+    if (Array.isArray(value.string_list_data)) {
+      value.string_list_data.forEach(item => {
+        if (item && typeof item.value === "string" && item.value.trim()) set.add(item.value.trim().toLowerCase().replace(/^@/,""));
+      });
+    }
+    Object.values(value).forEach(v=>extractNames(v,set));
+  }
+}
+$("files").addEventListener("change", e=>{
+  selectedFiles = Array.from(e.target.files || []);
+  $("fileNames").textContent = selectedFiles.length ? selectedFiles.map(f=>f.name).join(", ") : "Henüz dosya seçilmedi.";
+  $("importBtn").disabled = selectedFiles.length === 0;
+});
+$("importBtn").addEventListener("click", async ()=>{
+  const key = "whounfollowed:"+normalizeProfile($("profile").value);
+  try {
+    const current = new Set();
+    for (const file of selectedFiles) {
+      const parsed = JSON.parse(await file.text());
+      extractNames(parsed,current);
+    }
+    if (!current.size) throw new Error("Dosyada Instagram takipçi kullanıcı adları bulunamadı. followers_1.json dosyasını seçtiğini kontrol et.");
+    const previousRaw = localStorage.getItem(key);
+    if (previousRaw) {
+      const previous = new Set(JSON.parse(previousRaw));
+      lost = [...previous].filter(x=>!current.has(x)).sort();
+      added = [...current].filter(x=>!previous.has(x)).sort();
+      $("status").textContent = `Karşılaştırma tamamlandı. Önceki kayıtla ${current.size.toLocaleString("tr-TR")} takipçi karşılaştırıldı.`;
+    } else {
+      lost=[]; added=[];
+      $("status").textContent = `İlk kayıt oluşturuldu: ${current.size.toLocaleString("tr-TR")} takipçi. Değişiklikleri görmek için daha sonra yeni bir dışa aktarım yükle.`;
+    }
+    localStorage.setItem(key,JSON.stringify([...current].sort()));
+    $("lostCount").textContent=lost.length.toLocaleString("tr-TR");
+    $("newCount").textContent=added.length.toLocaleString("tr-TR");
+    $("lostTab").textContent=`Takipten çıkanlar (${lost.length})`;
+    $("newTab").textContent=`Yeni takipçiler (${added.length})`;
+    render();
+  } catch(err) {
+    $("status").textContent = "Hata: "+err.message;
+  }
+});
+function render(){
+  const data = active==="lost"?lost:added;
+  $("lostTab").classList.toggle("active",active==="lost");
+  $("newTab").classList.toggle("active",active==="new");
+  $("results").innerHTML="";
+  if(!data.length){$("results").innerHTML='<div class="empty">Bu karşılaştırmada gösterilecek hesap yok.</div>';return;}
+  data.forEach(name=>{
+    const row=document.createElement("div");row.className="person";row.textContent="@"+name;$("results").appendChild(row);
+  });
+}
+$("lostTab").addEventListener("click",()=>{active="lost";render()});
+$("newTab").addEventListener("click",()=>{active="new";render()});
+</script>
+</body>
+</html>
